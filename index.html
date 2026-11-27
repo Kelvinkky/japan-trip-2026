@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="可匯入行程、票券和記帳的離線日本旅遊手帖">
+  <meta name="theme-color" content="#FAF9F6">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="日本旅遊手帖">
+  <meta name="format-detection" content="telephone=no">
+  <title>日本旅遊手帖</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <img src="./assets/icons/apple-touch-icon.png" alt="" width="42" height="42">
+      <div class="brand"><h1>日本旅遊手帖</h1><p id="trip-dates"></p></div>
+      <div class="clock"><span>日本時間</span><time id="jst">--:--:--</time></div>
+      <button class="icon-button" type="button" data-action="settings" aria-label="設定">⚙</button>
+    </div>
+  </header>
+
+  <main>
+    <noscript>請啟用 JavaScript 以使用離線旅遊手帖。</noscript>
+    <aside class="update" id="update" hidden>
+      <span>新版已準備好</span>
+      <button type="button" data-action="update">更新並重新開啟</button>
+    </aside>
+    <section id="itinerary" aria-label="行程">
+      <div class="section-head"><h2 id="countdown-title">旅遊手帖</h2><span id="offline-status" class="muted"></span></div>
+      <div id="countdowns" class="scroller" aria-label="關鍵倒數"></div>
+      <div id="days" class="scroller dates" aria-label="選擇日期"></div>
+      <div id="day-content"></div>
+    </section>
+    <section id="wallet" aria-labelledby="wallet-title" hidden>
+      <div class="section-head"><h2 id="wallet-title">預訂與票券</h2><span id="wallet-count" class="muted"></span></div>
+      <div id="wallet-filters" class="choices"></div>
+      <div id="wallet-list" class="stack"></div>
+    </section>
+    <section id="expenses" aria-labelledby="expenses-title" hidden>
+      <div class="section-head"><h2 id="expenses-title">旅費記帳</h2><button type="button" class="primary" data-action="expense">＋ 記一筆</button></div>
+      <div id="expense-summary"></div>
+      <div class="actions expense-actions">
+        <button type="button" data-action="sync">同步試算表</button>
+        <button type="button" data-action="csv">匯出 CSV</button>
+      </div>
+      <p id="sync-status" class="muted" role="status"></p>
+      <div id="expense-filters" class="choices scroller"></div>
+      <div id="expense-list" class="stack"></div>
+    </section>
+    <section id="tools" aria-labelledby="tools-title" hidden>
+      <h2 id="tools-title">旅途工具</h2>
+      <div id="tool-filters" class="choices"></div>
+      <div id="tool-content" class="stack"></div>
+      <div class="actions tools-settings"><button type="button" data-action="settings">設定與備份</button></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="主導覽">
+    <button type="button" data-tab="itinerary" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h2m4 0h2m-8 3h2"/></svg>行程
+    </button>
+    <button type="button" data-tab="wallet">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zm11 0v2m0 2v2m0 2v2"/></svg>票券
+    </button>
+    <button type="button" data-tab="expenses">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m9 8 3 4 3-4m-3 4v5m-3-4h6m-6 2h6"/></svg>記帳
+    </button>
+    <button type="button" data-tab="tools">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>工具
+    </button>
+  </nav>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form">
+      <div class="section-head"><h2 id="editor-title"></h2><button type="button" data-action="close" aria-label="關閉">關閉</button></div>
+      <div id="editor-fields"></div>
+      <div class="actions editor-actions">
+        <button type="button" id="delete-record" class="danger" data-action="delete" hidden>刪除</button>
+        <button type="submit" class="primary">儲存</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <div class="section-head"><h2 id="settings-title">設定與備份</h2><button type="button" data-action="close">關閉</button></div>
+      <label>匯率（1 CAD 可兌換的日圓）<input name="rate" type="number" min="0.01" step="any" required></label>
+      <label>Google Apps Script 網址<input name="scriptUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false"></label>
+      <div class="actions"><button type="submit" class="primary">儲存設定</button>
+        <button type="button" data-action="script">複製 Apps Script</button></div>
+    </form>
+    <section class="settings-backup">
+      <h3>JSON 備份</h3>
+      <p class="muted">備份包含行程、票券、記帳與待同步紀錄。匯入會取代這台裝置的資料。</p>
+      <div class="actions">
+        <button type="button" data-action="export">匯出 JSON</button>
+        <button type="button" data-action="import">匯入 JSON</button>
+        <button type="button" class="danger" data-action="reset">重設本機資料</button>
+        <input id="backup-file" type="file" accept=".json,application/json" hidden>
+      </div>
+    </section>
+  </dialog>
+  <dialog id="large-card" class="large-card" aria-labelledby="card-ja">
+    <div class="large-content">
+      <div class="section-head"><span id="card-label">日文大字</span><button type="button" data-action="close">關閉</button></div>
+      <div class="large-copy"><p id="card-zh"></p><h2 id="card-ja" lang="ja"></h2><p id="card-sub"></p><p id="card-ref"></p></div>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
